@@ -63,6 +63,8 @@ services:
       - "FOWNER"
       - "SETUID"
       - "SETGID"
+      - "DAC_OVERRIDE"
+      - "KILL"
     depends_on:
       db:
         condition: "service_healthy"
