@@ -429,6 +429,45 @@ TRAEFIK_DOMAINNAME_1=[[TRAEFIK_DOMAINNAME_1]]
 
 ##
 
+[[stack]]
+name = "website-backend-prod"
+[stack.config]
+server = "local"
+run_build = true
+poll_for_updates = true
+destroy_before_deploy = true
+linked_repo = "ops"
+run_directory = "docker/website-backend-prod"
+environment = """
+DOCKER_DATA_DIR=[[DOCKER_DATA_DIR]]
+TRAEFIK_DOMAINNAME_1=[[TRAEFIK_DOMAINNAME_1]]
+DATABASE_USERNAME=[[WEBSITE_BACKEND_PROD_DATABASE_USERNAME]]
+DATABASE_PASSWORD=[[WEBSITE_BACKEND_PROD_DATABASE_PASSWORD]]
+AUTHENTIK_API_TOKEN=[[WEBSITE_BACKEND_PROD_AUTHENTIK_API_TOKEN]]
+"""
+
+##
+
+[[stack]]
+name = "website-backend-staging"
+[stack.config]
+server = "local"
+run_build = true
+poll_for_updates = true
+destroy_before_deploy = true
+linked_repo = "ops"
+webhook_force_deploy = true
+run_directory = "docker/website-backend-staging"
+environment = """
+DOCKER_DATA_DIR=[[DOCKER_DATA_DIR]]
+TRAEFIK_DOMAINNAME_1=[[TRAEFIK_DOMAINNAME_1]]
+DATABASE_USERNAME=[[WEBSITE_BACKEND_STAGING_DATABASE_USERNAME]]
+DATABASE_PASSWORD=[[WEBSITE_BACKEND_STAGING_DATABASE_PASSWORD]]
+AUTHENTIK_API_TOKEN=[[WEBSITE_BACKEND_STAGING_AUTHENTIK_API_TOKEN]]
+"""
+
+##
+
 [[repo]]
 name = "ops"
 [repo.config]

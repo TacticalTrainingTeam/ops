@@ -1,0 +1,93 @@
+services:
+  app:
+    container_name: "${COMPOSE_PROJECT_NAME:?error}"
+    build: "https://github.com/TacticalTrainingTeam/ttt-backend.git"
+    restart: "unless-stopped"
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - "ALL"
+    environment:
+      TZ: "Europe/Berlin"
+      DATABASE_URL: "jdbc:postgresql://db:5432/website-backend"
+      DATABASE_USERNAME: "${DATABASE_USERNAME:?error}"
+      DATABASE_PASSWORD: "${DATABASE_PASSWORD:?error}"
+      AUTHENTIK_BASE_URL: "https://login.${TRAEFIK_DOMAINNAME_1:?error}/api/v3"
+      AUTHENTIK_API_TOKEN: "${AUTHENTIK_API_TOKEN:?error}"
+    networks:
+      - "default"
+      - "proxy"
+    labels:
+      traefik.enable: true
+      traefik.http.routers.website-backend-staging.entrypoints: "websecure-internal,websecure-external"
+      traefik.http.routers.website-backend-staging.rule: "Host(`backend-staging.${TRAEFIK_DOMAINNAME_1:?error}`)"
+      traefik.http.routers.website-backend-staging.service: "website-backend-staging"
+      traefik.http.services.website-backend-staging.loadbalancer.server.port: 8080
+
+  db:
+    image: "postgres:19.0-alpine"
+    container_name: "${COMPOSE_PROJECT_NAME:?error}-db"
+    restart: "unless-stopped"
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - "ALL"
+    cap_add:
+      - "CHOWN"
+      - "SETUID"
+      - "SETGID"
+      - "FOWNER"
+      - "DAC_OVERRIDE"
+    healthcheck:
+      interval: "30s"
+      retries: 5
+      start_period: "20s"
+      timeout: "5s"
+      test: ["CMD-SHELL", "pg_isready -d $${POSTGRES_DB} -U $${POSTGRES_USER}"]
+    volumes:
+      - "${DOCKER_DATA_DIR:?error}/${COMPOSE_PROJECT_NAME:?error}/db:/var/lib/postgresql:z"
+    environment:
+      POSTGRES_DB: "website-backend"
+      POSTGRES_USER: "${DATABASE_USERNAME:?error}"
+      POSTGRES_PASSWORD: "${DATABASE_PASSWORD:?error}"
+    networks:
+      - "default"
+      - "dbs"
+
+  db-backup:
+    container_name: "${COMPOSE_PROJECT_NAME:?error}-db-backup"
+    image: "nfrastack/db-backup:5.2.0"
+    restart: "unless-stopped"
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - "ALL"
+    cap_add:
+      - "CHOWN"
+      - "SETUID"
+      - "SETGID"
+      - "FOWNER"
+      - "DAC_OVERRIDE"
+    volumes:
+      - "${DOCKER_DATA_DIR:?error}/${COMPOSE_PROJECT_NAME:?error}/db-backups:/backup:z"
+    environment:
+      TZ: "Europe/Berlin"
+      TIMEZONE: "Europe/Berlin"
+      CONTAINER_NAME: "${COMPOSE_PROJECT_NAME:?error}-db-backup"
+      CONTAINER_ENABLE_MONITORING: "FALSE"
+      DEFAULT_BACKUP_BEGIN: "0 2 * * *"
+      DEFAULT_CLEANUP_TIME: "8640" # Cleanup after 7 days
+      DB01_TYPE: "pgsql"
+      DB01_HOST: "db"
+      DB01_NAME: "website-backend"
+      DB01_USER: "${DATABASE_USERNAME:?error}"
+      DB01_PASS: "${DATABASE_PASSWORD:?error}"
+
+networks:
+  default:
+  proxy:
+    external: true
+    name: "proxy"
+  dbs:
+    external: true
+    name: "dbs"
